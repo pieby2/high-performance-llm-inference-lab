@@ -1,0 +1,21 @@
+services:
+  engine:
+    image: vllm/vllm-openai:latest
+    gpus: all
+    shm_size: 2gb
+    command: ["--model","Qwen/Qwen2.5-1.5B-Instruct","--dtype","half","--max-model-len","2048","--gpu-memory-utilization","0.80"]
+  api:
+    build: .
+    environment:
+      ENGINE: http://engine:8000/v1
+    ports: ["127.0.0.1:8100:8100"]
+  prometheus:
+    image: prom/prometheus:latest
+    volumes: ["./monitor/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+  grafana:
+    image: grafana/grafana:latest
+    volumes:
+      - ./monitor/provisioning:/etc/grafana/provisioning:ro
+      - ./monitor/boards:/boards:ro
+    ports: ["127.0.0.1:3000:3000"]

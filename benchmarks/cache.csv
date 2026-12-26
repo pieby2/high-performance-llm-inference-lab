@@ -1,0 +1,3 @@
+cache,tokens_per_second,p95_latency_ms,peak_allocated_mib
+on,139.168362,2033.974104,3434.822754
+off,22.930602,11229.055145,3956.711426

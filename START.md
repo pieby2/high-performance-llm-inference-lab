@@ -1,0 +1,12 @@
+# Inference Lab v2
+Use the new notebook in a fresh GPU runtime. The old Drive notebook retains the original run. Install locally with Python 3.11, CUDA PyTorch, then pip install -e ".[hf,quant,gpu,dev]" -r requirements-api.txt. Run python -m pytest. Test fixtures include a randomly initialized tiny Qwen and a mock SSE upstream.
+
+## Serving
+On a Linux NVIDIA Docker host with GPU passthrough, run docker compose up --build. Pin image digests after validation. The default model must fit on the GPU. Wait for http://127.0.0.1:8100/health to report ready. Run python study.py quick --backend vllm --root results/server. Grafana runs on localhost:3000 with a provisioned dashboard. Prometheus runs on localhost:9090. Keep endpoints private. This single-worker streaming gateway delegates continuous batching to vLLM. It supports greedy completions only. The client measures first nonempty SSE content. Local TTFT measures first token availability before delivery.
+ 
+## Studies
+Run python study.py quick first. Use python study.py full --precision fp16 --root results/full for a long 60,000-request local study per precision. Each folder gets CSV, JSON and HTML. intervals.csv gives percentile bootstrap intervals over independent trial summaries when at least three trials succeed. Five sequential trials give exploratory uncertainty only. Use unique roots per run. Lengths are generation caps. For matched backend comparisons use the same checkpoint, GPU, prompt repeats, concurrency and generation budget. Record image versions and checkpoint revisions. Inspect errors and actual output lengths before comparing.
+ 
+Run python study.py profile --precision int8 and repeat with fp16. Inspect traces in Perfetto. For standardized evaluation install lm-eval[hf] in a compatible separate environment and run python study.py quality --tasks arc_challenge hellaswag --limit 500 --precision fp16. Repeat using fp32, int8 and int4. The default five tasks include MMLU (limit per subject), GSM8K and WikiText. Compare accuracy for multiple choice, exact match for GSM8K and perplexity for WikiText separately. Inspect JSON samples. Do not equate the small sanity check with these tasks.
+ 
+For ONNX and llama.cpp see README.md. Run separate exports and GGUF weights. The local PyTorch decoder now preallocates token and attention buffers, computes incremental positions, limits Qwen logits and removes redundant CUDA synchronization. Greedy EOS handling still requires a per-step host transfer. No speedup is assumed.
