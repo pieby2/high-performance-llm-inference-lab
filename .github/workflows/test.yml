@@ -1,0 +1,40 @@
+name: Import and test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  import:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack prepared source once
+        run: |
+          if test -f inference-lab-source.zip; then
+            unzip -q inference-lab-source.zip
+            git rm inference-lab-source.zip
+            git add .
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Publish inference lab source and benchmark results'
+            git push origin HEAD:main
+          fi
+  test:
+    needs: import
+    if: always() && (needs.import.result == 'success' || needs.import.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.ref || 'main' }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -e '.[dev]' -r requirements-api.txt
+      - run: python -m pytest tests/test_lab.py tests/test_gateway.py
